@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Mastery — 从 0 到前沿的 AI 深度学习路线、权威导航与实战题库</title>
+  <meta name="description" content="博览全球权威 AI 课程、论文与工程体系：从零基础 Python 与数学直觉，到经典 ML、PyTorch、Transformer/LLM 原理、RAG/Context Engineering、AI Agents/MCP、微调推理部署，附带完整学习方法论、权威网站地图、前沿追踪 SOP、5大交互实验室与 130+ 实战题。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%234f46e5%22/><text x=%2250%%22 y=%2254%%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22 fill=%22white%22 font-family=%22monospace%22 font-weight=%22bold%22>AI</text></svg>" />
+  <script>
+    // Zero-flash Dark/Light theme initialization
+    (function () {
+      try {
+        var saved = localStorage.getItem('aimastery_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-menu" class="icon-btn mobile-only" aria-label="展开学习目录" title="目录">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a href="#/" class="brand" id="brand-home">
+        <span class="brand-logo">AI</span>
+        <div class="brand-text">
+          <span class="brand-name">AI Mastery</span>
+          <span class="brand-sub">从 0 基础到胜任工作与追踪前沿</span>
+        </div>
+      </a>
+    </div>
+
+    <nav class="topbar-nav" aria-label="主导航">
+      <button class="nav-tab active" data-view="tutorial">📖 体系教程</button>
+      <button class="nav-tab" data-view="roadmap">🗺️ 怎么学与路线</button>
+      <button class="nav-tab" data-view="resources">📡 权威网站与前沿</button>
+      <button class="nav-tab" data-view="exercises">🧪 实战题库 <span class="badge-pill" id="nav-ex-count">0</span></button>
+      <button class="nav-tab" data-view="labs">🔬 AI 实验室</button>
+    </nav>
+
+    <div class="topbar-right">
+      <button id="btn-search" class="search-trigger" title="全站搜索 (Ctrl/⌘ + K)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="search-placeholder">搜索概念、PyTorch、RAG、MCP、网站…</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <div class="progress-chip" id="progress-chip" title="学习与刷题总进度">
+        <span class="progress-dot"></span>
+        <span id="header-progress-text">0%</span>
+      </div>
+
+      <button id="btn-theme" class="icon-btn theme-btn" aria-label="切换深色/浅色模式" title="切换深色/浅色模式">
+        <span class="icon-sun">☀️</span>
+        <span class="icon-moon">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="AI 学习目录">
+      <div class="sidebar-header">
+        <input type="text" id="sidebar-filter" class="sidebar-filter" placeholder="筛选阶段、知识点、模型技术…" autocomplete="off" />
+      </div>
+      <div class="sidebar-stats" id="sidebar-stats"></div>
+      <div class="sidebar-tree" id="sidebar-tree"></div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>正在加载 AI 从 0 到前沿全栈学习体系…</p>
+      </div>
+    </main>
+
+    <aside class="toc-panel" id="toc-panel" aria-label="本页目录">
+      <div class="toc-inner">
+        <div class="toc-title">本页导览</div>
+        <ul class="toc-list" id="toc-list"></ul>
+        <div class="toc-actions" id="toc-actions"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Global Search Modal -->
+  <div class="modal-overlay" id="search-modal" aria-hidden="true">
+    <div class="modal-dialog search-dialog" role="dialog" aria-label="全站搜索">
+      <div class="search-modal-header">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="global-search-input" placeholder="搜索教程章节、习题、权威网站（如 Attention、LoRA、GRPO、MCP、vLLM、CS336）…" autocomplete="off" />
+        <button id="btn-close-search" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="search-modal-body" id="global-search-results">
+        <div class="search-empty-hint">即时检索全部 25 篇由浅入深教程、130+ 实战题与 30+ 全球权威学习/前沿网站。试试：<code>Transformer</code>、<code>RAG</code>、<code>MCP</code>、<code>QLoRA</code>、<code>vLLM</code>、<code>Karpathy</code>…</div>
+      </div>
+      <div class="search-modal-footer">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 跳转</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
