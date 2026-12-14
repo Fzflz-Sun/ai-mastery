@@ -1,6 +1,6 @@
 // AI Mastery — Main SPA Controller (0-to-Frontier Tutorials + Roadmap + Resource Radar + Quiz + Labs + Dark Mode)
 import catalog from './data/catalog.js';
-import { escapeHtml, renderInline, renderBlock, bindCopyButtons } from './renderer.js';
+import { escapeHtml, renderInline, renderBlock, bindCopyButtons } from './renderer.js?v=2';
 import { renderExerciseCard, bindExerciseInteractions, renderExerciseArena, loadQuizState, getQuizStats } from './quiz-engine.js';
 import { renderLabsView } from './labs.js';
 

@@ -1,5 +1,5 @@
 // AI Mastery Interactive Exercise Engine: Hands-On AI Project Implementations + Coding/Math/Debug Labs + Scenarios + Quizzes
-import { escapeHtml, renderInline, renderParagraphs, renderCodeBlock, bindCopyButtons } from './renderer.js';
+import { escapeHtml, renderInline, renderParagraphs, renderCodeBlock, bindCopyButtons } from './renderer.js?v=2';
 
 const STORAGE_KEY = 'aimastery_quiz_state_v1';
 

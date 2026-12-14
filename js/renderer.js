@@ -1,4 +1,4 @@
-// Rich Content Renderer + Python/SQL/JSON/Bash/YAML Syntax Highlighter (AI Mastery)
+// Rich Content Renderer + Bulletproof Single-Pass Syntax Highlighter (AI Mastery)
 
 export function escapeHtml(str = '') {
   return String(str)
@@ -8,17 +8,83 @@ export function escapeHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
+// Lightweight zero-dependency LaTeX math renderer (works 100% offline & in China, handles fractions/sub/sup/Greek/symbols)
+const LATEX_SYMBOLS = {
+  '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\Delta': 'Δ',
+  '\\varepsilon': 'ε', '\\epsilon': 'ε', '\\zeta': 'ζ', '\\eta': 'η', '\\theta': 'θ',
+  '\\lambda': 'λ', '\\mu': 'μ', '\\pi': 'π', '\\rho': 'ρ', '\\sigma': 'σ', '\\Sigma': 'Σ',
+  '\\tau': 'τ', '\\phi': 'φ', '\\omega': 'ω', '\\Omega': 'Ω', '\\infty': '∞',
+  '\\partial': '∂', '\\nabla': '∇', '\\sum': '∑', '\\prod': '∏', '\\int': '∫',
+  '\\times': '×', '\\cdot': '·', '\\pm': '±', '\\mp': '∓', '\\div': '÷',
+  '\\le': '≤', '\\leq': '≤', '\\ge': '≥', '\\geq': '≥', '\\neq': '≠', '\\ne': '≠',
+  '\\approx': '≈', '\\equiv': '≡', '\\sim': '∼', '\\ll': '≪', '\\gg': '≫',
+  '\\in': '∈', '\\notin': '∉', '\\subset': '⊂', '\\subseteq': '⊆', '\\mid': '∣',
+  '\\to': '→', '\\rightarrow': '→', '\\leftarrow': '←', '\\Rightarrow': '⇒', '\\iff': '⇔',
+  '\\dots': '…', '\\ldots': '…', '\\cdots': '⋯', '\\forall': '∀', '\\exists': '∃',
+  '\\{': '{', '\\}': '}', '\\,': ' ', '\\;': ' ', '\\!': '', '\\quad': '  ', '\\left': '', '\\right': ''
+};
+
+function parseLatexExpr(raw) {
+  let s = raw.trim();
+  // Blackboard bold & calligraphic
+  s = s.replace(/\\mathbb\{([A-Za-z])\}/g, (_, ch) => ({ R: 'ℝ', N: 'ℕ', Z: 'ℤ', E: '𝔼', P: 'ℙ' }[ch] || ch));
+  s = s.replace(/\\mathcal\{([A-Za-z])\}/g, (_, ch) => ({ N: '𝒩', O: '𝒪', L: 'ℒ', D: '𝒟' }[ch] || ch));
+  s = s.replace(/\\(?:text|mathrm|operatorname|mathbf|boldsymbol)\{([^{}]*)\}/g, '<span class="m-txt">$1</span>');
+  s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+
+  // Replace \frac{a}{b} (support up to 2 levels of nested braces)
+  for (let pass = 0; pass < 3; pass++) {
+    s = s.replace(/\\frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g,
+      '<span class="m-frac"><span class="m-num">$1</span><span class="m-den">$2</span></span>');
+  }
+
+  // Known LaTeX commands (longest first so \leq matches before \le)
+  const keys = Object.keys(LATEX_SYMBOLS).sort((a, b) => b.length - a.length);
+  for (const k of keys) {
+    s = s.split(k).join(LATEX_SYMBOLS[k]);
+  }
+  // Common math functions
+  s = s.replace(/\\(log|exp|min|max|arg|sin|cos|tanh|softmax|mean|std|var)\b/g, '<span class="m-txt">$1</span>');
+
+  // Superscripts and subscripts
+  for (let pass = 0; pass < 2; pass++) {
+    s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
+    s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
+  }
+  s = s.replace(/\^([A-Za-z0-9α-ωΔ+-])/g, '<sup>$1</sup>');
+  s = s.replace(/_([A-Za-z0-9α-ωΔ+-])/g, '<sub>$1</sub>');
+
+  // Clean stray grouping braces
+  s = s.replace(/\{([^{}]*)\}/g, '$1');
+  return s;
+}
+
 export function renderInline(text = '') {
   let s = escapeHtml(text);
-  const codes = [];
-  s = s.replace(/`([^`]+)`/g, (_, inner) => {
-    codes.push(`<code class="inline-code">${inner}</code>`);
-    return `\u0000CODE${codes.length - 1}\u0000`;
+  const protectedChunks = [];
+  const hold = html => {
+    protectedChunks.push(html);
+    return `\uE000${protectedChunks.length - 1}\uE001`;
+  };
+
+  // 1. Inline code spans first
+  s = s.replace(/`([^`]+)`/g, (_, inner) => hold(`<code class="inline-code">${inner}</code>`));
+  // 2. Display math $$...$$
+  s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => hold(`<div class="math-display">${parseLatexExpr(expr)}</div>`));
+  // 3. Inline math $...$ (avoid matching currency like $40,000 ... $4,000)
+  s = s.replace(/\$(?!\d[\d,]*(?:\s|$|[^\w\\^_=<>+\-*/()]))([^$\n\u4e00-\u9fa5]{1,120}?)\$/g, (full, expr) => {
+    // Reject if clearly just plain money amount or trailing space
+    if (/^\s|\s$/.test(expr) || /^\d[\d,.]*$/.test(expr)) return full;
+    return hold(`<span class="math-inline">${parseLatexExpr(expr)}</span>`);
   });
+
+  // 4. Markdown links, bold, italic
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
-  s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codes[Number(i)]);
+
+  // 5. Restore protected chunks
+  s = s.replace(/\uE000(\d+)\uE001/g, (_, i) => protectedChunks[Number(i)]);
   return s;
 }
 
@@ -31,72 +97,105 @@ export function renderParagraphs(text = '') {
     .join('');
 }
 
-const LANG_KEYWORDS = {
-  python: /\b(False|None|True|and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|self)\b/g,
-  py: /\b(False|None|True|and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|self)\b/g,
-  bash: /\b(pip|uv|python|python3|vllm|git|curl|docker|nvidia-smi|export|huggingface-cli|pytest|uvicorn)\b/g,
-  sql: /\b(SELECT|FROM|WHERE|CREATE|INDEX|USING|ORDER|BY|LIMIT|WITH|JOIN|ON|AS|VECTOR)\b/gi,
-  javascript: /\b(const|let|var|function|return|if|else|for|while|async|await|import|export|default|try|catch|true|false|null)\b/g,
-  json: /\b(true|false|null)\b/g
+// Single-pass token-based syntax highlighter: scans left-to-right once, zero placeholders, impossible to corrupt text
+const KEYWORDS_MAP = {
+  python: 'False|None|True|and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|self',
+  py: 'False|None|True|and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|self',
+  bash: 'if|then|else|fi|for|do|done|while|pip|uv|python|python3|vllm|git|curl|docker|nvidia-smi|export|huggingface-cli|pytest|uvicorn|mcp',
+  sh: 'if|then|else|fi|for|do|done|while|pip|uv|python|python3|vllm|git|curl|docker|nvidia-smi|export|huggingface-cli|pytest|uvicorn|mcp',
+  sql: 'SELECT|FROM|WHERE|CREATE|INDEX|USING|ORDER|BY|LIMIT|WITH|JOIN|ON|AS|VECTOR|INSERT|INTO|VALUES|UPDATE|SET|DELETE|AND|OR|NOT|IN|GROUP|HAVING|DESC|ASC|DISTINCT|EXPLAIN|ANALYZE',
+  javascript: 'const|let|var|function|return|if|else|for|while|async|await|import|export|default|try|catch|finally|throw|true|false|null|undefined',
+  js: 'const|let|var|function|return|if|else|for|while|async|await|import|export|default|try|catch|finally|throw|true|false|null|undefined',
+  json: 'true|false|null'
 };
+
+const PY_BUILTINS = 'torch|nn|F|np|pd|Tensor|Module|Linear|MultiheadAttention|DataLoader|Dataset|AdamW|FastMCP|BaseModel|Field|Dict|List|Optional|Any|int|float|str|bool|len|range|enumerate|zip|print|sum|max|min|sorted|set|dict|list|tuple|Exception|RuntimeError|ValueError';
+
+function buildLangRegex(l) {
+  const parts = [];
+  const groups = [];
+
+  // 1. Triple-quoted Python strings / docstrings first
+  if (l === 'python' || l === 'py') {
+    parts.push("(&quot;&quot;&quot;[\\s\\S]*?&quot;&quot;&quot;|'''[\\s\\S]*?''')");
+    groups.push('tok-str');
+  }
+
+  // 2. Comments
+  if (l === 'python' || l === 'py' || l === 'bash' || l === 'sh' || l === 'yaml' || l === 'yml') {
+    parts.push('(#[^\\n]*)');
+  } else if (l === 'sql') {
+    parts.push('(\\/\\*[\\s\\S]*?\\*\\/|--[^\\n]*)');
+  } else {
+    parts.push('(\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*)');
+  }
+  groups.push('tok-cmt');
+
+  // 3. Quoted Strings
+  parts.push("(&quot;(?:\\\\.|[^&\\n]|&(?!quot;))*?&quot;|'(?:\\\\.|[^'\\n])*?')");
+  groups.push('tok-str');
+
+  // 4. Pass-through HTML entities
+  parts.push('(&(?:amp|lt|gt|quot);)');
+  groups.push(null);
+
+  // 5. Python decorators
+  if (l === 'python' || l === 'py') {
+    parts.push('(@[A-Za-z_][A-Za-z0-9_.]*)');
+    groups.push('tok-ann');
+  }
+
+  // 6. YAML keys
+  if (l === 'yaml' || l === 'yml') {
+    parts.push('^([ \\t]*[A-Za-z0-9_.-]+)(?=\\s*:)');
+    groups.push('tok-fn');
+  }
+
+  // 7. Keywords
+  if (KEYWORDS_MAP[l]) {
+    parts.push(`\\b(${KEYWORDS_MAP[l]})\\b`);
+    groups.push('tok-kw');
+  }
+
+  // 8. Python built-ins / common AI types
+  if (l === 'python' || l === 'py') {
+    parts.push(`\\b(${PY_BUILTINS})\\b`);
+    groups.push('tok-type');
+  }
+
+  // 9. Numbers
+  parts.push('\\b(\\d+(?:\\.\\d+)?(?:e-?\\d+)?)\\b');
+  groups.push('tok-num');
+
+  const flags = l === 'sql' ? 'gim' : 'gm';
+  return { regex: new RegExp(parts.join('|'), flags), groups };
+}
+
+const REGEX_CACHE = new Map();
 
 export function highlightCode(rawCode = '', lang = 'python') {
   const l = (lang || 'python').toLowerCase();
-  let code = escapeHtml(rawCode);
-  if (l === 'text' || l === 'plain') return code;
+  const code = escapeHtml(rawCode);
+  if (l === 'text' || l === 'plain' || l === 'markdown' || l === 'md') return code;
 
-  const tokens = [];
-  const mask = (cls, text) => {
-    tokens.push(`<span class="${cls}">${text}</span>`);
-    return `\u0001T${tokens.length - 1}\u0001`;
-  };
-
-  // Triple-quoted Python strings / docstrings
-  if (l === 'python' || l === 'py') {
-    code = code.replace(/&quot;&quot;&quot;[\s\S]*?&quot;&quot;&quot;/g, m => mask('tok-str', m));
-    code = code.replace(/'''[\s\S]*?'''/g, m => mask('tok-str', m));
+  let entry = REGEX_CACHE.get(l);
+  if (!entry) {
+    entry = buildLangRegex(l);
+    REGEX_CACHE.set(l, entry);
   }
+  const { regex, groups } = entry;
+  regex.lastIndex = 0;
 
-  // Comments
-  if (l === 'python' || l === 'py' || l === 'bash' || l === 'sh' || l === 'yaml' || l === 'yml') {
-    code = code.replace(/#[^\n]*/g, m => mask('tok-cmt', m));
-  } else if (l === 'sql') {
-    code = code.replace(/--[^\n]*/g, m => mask('tok-cmt', m));
-  } else {
-    code = code.replace(/\/\*[\s\S]*?\*\//g, m => mask('tok-cmt', m));
-    code = code.replace(/\/\/[^\n]*/g, m => mask('tok-cmt', m));
-  }
-
-  // Strings
-  code = code.replace(/&quot;(?:\\.|[^&]|&(?!quot;))*?&quot;/g, m => mask('tok-str', m));
-  code = code.replace(/'(?:\\.|[^'\n])*?'/g, m => mask('tok-str', m));
-
-  // Python decorators
-  if (l === 'python' || l === 'py') {
-    code = code.replace(/@[A-Za-z_][A-Za-z0-9_.]*/g, m => mask('tok-ann', m));
-  }
-
-  // YAML keys
-  if (l === 'yaml' || l === 'yml') {
-    code = code.replace(/^(\s*[a-zA-Z0-9_.-]+)(:)/gm, (_, k, c) => mask('tok-fn', k) + c);
-  }
-
-  // Keywords
-  const kwRegex = LANG_KEYWORDS[l];
-  if (kwRegex) {
-    code = code.replace(kwRegex, m => mask('tok-kw', m));
-  }
-
-  // Common Python/PyTorch built-ins & classes
-  if (l === 'python' || l === 'py') {
-    code = code.replace(/\b(torch|nn|F|np|pd|Tensor|Module|Linear|MultiheadAttention|DataLoader|Dataset|AdamW|FastMCP|BaseModel|Field|Dict|List|Optional|Any|int|float|str|bool|len|range|enumerate|zip|print|sum|max|min)\b/g, m => mask('tok-type', m));
-  }
-
-  // Numbers
-  code = code.replace(/\b(\d+(?:\.\d+)?(?:e-?\d+)?)\b/g, m => mask('tok-num', m));
-
-  code = code.replace(/\u0001T(\d+)\u0001/g, (_, i) => tokens[Number(i)]);
-  return code;
+  return code.replace(regex, (...args) => {
+    const fullMatch = args[0];
+    for (let i = 0; i < groups.length; i++) {
+      if (args[i + 1] !== undefined) {
+        const cls = groups[i];
+        return cls ? `<span class="${cls}">${fullMatch}</span>` : fullMatch;
+      }
+    }
+    return fullMatch;
+  });
 }
 
 export function renderCodeBlock(code, lang = 'python', title = '') {

@@ -1,5 +1,5 @@
 // 5 Interactive AI Visual Labs (Light & Dark Theme Aware)
-import { escapeHtml } from './renderer.js';
+import { escapeHtml } from './renderer.js?v=2';
 
 const LABS = [
   { id: 'grad-descent', icon: '📉', title: '梯度下降与优化器实验室' },
