@@ -23,6 +23,7 @@
 - **🏗️ 16 个端到端 AI 实战项目实现**：从自动化 arXiv/HF 前沿论文日报雷达、纯 NumPy 语义检索、纯 Python 零依赖手写 Micrograd、手写 BPE 与现代 Mini-Llama (RMSNorm+RoPE+GQA+KV Cache)、混合检索 RAG + CI Eval 门禁、企业安全 FastMCP Server、QLoRA 微调、vLLM 压测，直到多模态全栈毕业项目。
 - **📡 权威网站地图与永久前沿追踪 SOP**：精准标注去哪些一手权威网站（3Blue1Brown、d2l.ai、Karpathy、Stanford CS336、Hugging Face Learn & Daily Papers、alphaXiv、Anthropic Engineering、Lil'Log、Ahead of AI、Artificial Analysis 等）学什么以及如何高效使用。
 - **🔬 5 大 AI 交互实验室**：梯度下降与优化器实验室、Transformer Self-Attention 权重演示器、LLM 解码采样 (Temperature/Top-K/Top-P) 模拟器、RAG + MCP Agent 链路诊断器、GPU 显存与吞吐估算器。
+- **🖍️ 多色划词标记与图文想法笔记**：选中正文、表格或代码块中任意字段即可用 5 色荧光笔高亮标注，并针对任意字段记录文字想法、直接粘贴截图 (`Cmd/Ctrl+V`)、上传本地图片或用内置画图板手绘草图；基于 IndexedDB 大容量持久化，支持全站笔记抽屉检索定位与 Markdown/JSON 导入导出备份。
 - **🌙 原生深色/浅色模式**：零闪烁初始化，全站图表、代码与实验室自适应双主题。
 
 ## 本地预览

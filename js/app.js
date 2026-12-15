@@ -3,12 +3,19 @@ import catalog from './data/catalog.js';
 import { escapeHtml, renderInline, renderBlock, bindCopyButtons } from './renderer.js?v=2';
 import { renderExerciseCard, bindExerciseInteractions, renderExerciseArena, loadQuizState, getQuizStats } from './quiz-engine.js';
 import { renderLabsView } from './labs.js';
+import { NotesManager } from './notes.js?v=3';
 
 const COMPLETED_KEY = 'aimastery_completed_chapters_v1';
 const THEME_KEY = 'aimastery_theme';
 
 let currentCleanup = null;
 let collapsedModules = new Set();
+
+const chapterTitleLookup = new Map(catalog.allChapters.map(c => [c.id, c.title]));
+chapterTitleLookup.set('__roadmap__', '学习方法论与职业路线');
+chapterTitleLookup.set('__resources__', '全球权威 AI 网站与前沿雷达');
+
+let notesManager = null;
 
 function loadCompleted() {
   try { return new Set(JSON.parse(localStorage.getItem(COMPLETED_KEY) || '[]')); } catch { return new Set(); }
@@ -300,6 +307,7 @@ function renderChapterView(main, chapterId) {
   });
 
   renderTOC(chapter, chapterExercises.length);
+  notesManager?.applyChapterHighlights(chapter.id, main);
 }
 
 function renderTOC(chapter, exCount) {
@@ -323,9 +331,12 @@ function renderTOC(chapter, exCount) {
 
   if (actions) {
     actions.innerHTML = `
-      <a href="#/resources" class="btn btn-secondary btn-sm">📡 查权威网站雷达</a>
+      <button type="button" class="btn btn-secondary btn-sm" id="toc-open-notes">📒 查看本章笔记</button>
+      <a href="#/resources" class="btn btn-ghost btn-sm">📡 查权威网站雷达</a>
       <a href="#/labs/grad-descent" class="btn btn-ghost btn-sm">🔬 打开 AI 实验室</a>
+      <div style="font-size:0.74rem;color:var(--text-muted);line-height:1.5;margin-top:4px;">💡 选中正文任意文字，即可 5 色笔高亮、写想法、贴图或手绘草图</div>
     `;
+    actions.querySelector('#toc-open-notes')?.addEventListener('click', () => notesManager?.openDrawer());
   }
 
   const onScroll = () => {
@@ -598,22 +609,35 @@ function handleRoute() {
   const route = (location.hash || '#/').replace(/^#/, '');
 
   if (route.startsWith('/chapter/')) renderChapterView(main, route.replace('/chapter/', '').split('#')[0]);
-  else if (route.startsWith('/roadmap')) renderRoadmapView(main);
-  else if (route.startsWith('/resources')) renderResourcesView(main);
-  else if (route.startsWith('/exercises')) {
+  else if (route.startsWith('/roadmap')) {
+    renderRoadmapView(main);
+    notesManager?.applyChapterHighlights('__roadmap__', main);
+  } else if (route.startsWith('/resources')) {
+    renderResourcesView(main);
+    notesManager?.applyChapterHighlights('__resources__', main);
+  } else if (route.startsWith('/exercises')) {
+    notesManager?.clearChapterContext();
     setNavActive('exercises'); setShellLayout('wide');
     renderSidebar(null, document.getElementById('sidebar-filter')?.value || '');
     currentCleanup = renderExerciseArena(main, catalog, updateProgressUI);
   } else if (route.startsWith('/labs')) {
+    notesManager?.clearChapterContext();
     setNavActive('labs'); setShellLayout('wide');
     renderSidebar(null, document.getElementById('sidebar-filter')?.value || '');
     renderLabsView(main, route.split('/')[2] || 'grad-descent');
   } else {
+    notesManager?.clearChapterContext();
     renderHomeView(main);
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+notesManager = new NotesManager({
+  siteKey: 'aimastery',
+  getChapterTitle: id => chapterTitleLookup.get(id) || id,
+  onToast: showToast
+});
+notesManager.init();
 initTheme();
 initNavigation();
 initSearchModal();
